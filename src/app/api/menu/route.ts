@@ -65,6 +65,13 @@ export async function POST(req: Request) {
       args: [id, name, malayalamName, category, pricePaise, currentStock, inStock, station, image, new Date().toISOString()],
     });
 
+    const today = new Date().toISOString().slice(0, 10);
+    await db.execute({
+      sql: `INSERT INTO daily_stock_log (id, item_id, item_name, added_qty, log_date, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)`,
+      args: [`LOG-${Date.now()}`, id, name, currentStock, today, new Date().toISOString()],
+    });
+
     const categories = await getMenuCategoriesFromTurso();
     return NextResponse.json({ ok: true, categories });
   } catch (err: any) {
@@ -88,6 +95,13 @@ export async function PATCH(req: Request) {
             SET current_stock = ?, in_stock = ?, updated_at = ?
             WHERE id = ?`,
       args: [currentStock, inStock, new Date().toISOString(), id],
+    });
+
+    const today = new Date().toISOString().slice(0, 10);
+    await db.execute({
+      sql: `INSERT INTO daily_stock_log (id, item_id, item_name, added_qty, log_date, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)`,
+      args: [`LOG-${Date.now()}`, id, String(body.name || id), currentStock, today, new Date().toISOString()],
     });
 
     const categories = await getMenuCategoriesFromTurso();
