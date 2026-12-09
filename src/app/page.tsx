@@ -849,15 +849,6 @@ export default function RootHomePage() {
             <Link href="/reports" className="block px-3 py-2.5 rounded-xl text-xs font-bold text-white hover:bg-zinc-800">
               📊 Reports &amp; Daily PDF
             </Link>
-            <Link href="/users" className="block px-3 py-2.5 rounded-xl text-xs font-bold text-white hover:bg-zinc-800">
-              🪑 Table Management &amp; Printer
-            </Link>
-            <Link href="/bill-editor" className="block px-3 py-2.5 rounded-xl text-xs font-bold text-white hover:bg-zinc-800">
-              🧾 Bill Editor
-            </Link>
-            <Link href="/audit" className="block px-3 py-2.5 rounded-xl text-xs font-bold text-white hover:bg-zinc-800">
-              🛡️ Security &amp; Audit Logs
-            </Link>
           </div>
           <img 
             src="/brand-calligraphy-uploaded.png" 
