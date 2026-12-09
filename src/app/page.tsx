@@ -828,7 +828,16 @@ export default function RootHomePage() {
       {/* 2. MOBILE TOP BAR HEADER (Large Brand Name, Starts from Left)  */}
       {/* ============================================================== */}
       <header className="md:hidden bg-[#0C0E12] text-white px-4 py-3 border-b border-zinc-800 flex items-center justify-between sticky top-0 z-40">
-        <div className="flex items-center justify-start">
+        <div className="flex items-center justify-start gap-2.5">
+          <Link
+            href="/users"
+            title="More Options (Printer, Reports, Security)"
+            className="p-2 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-white flex flex-col justify-center items-center gap-1 shrink-0"
+          >
+            <span className="w-4 h-0.5 bg-white rounded-full" />
+            <span className="w-4 h-0.5 bg-white rounded-full" />
+            <span className="w-4 h-0.5 bg-white rounded-full" />
+          </Link>
           <img 
             src="/brand-calligraphy-uploaded.png" 
             alt="ഇത്തിപ്പൂരം" 
