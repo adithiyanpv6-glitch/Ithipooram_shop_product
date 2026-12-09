@@ -66,11 +66,25 @@ export async function POST(req: Request) {
     });
 
     const today = new Date().toISOString().slice(0, 10);
-    await db.execute({
-      sql: `INSERT INTO daily_stock_log (id, item_id, item_name, added_qty, total_qty, remaining_qty, log_date, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [`LOG-${Date.now()}`, id, name, currentStock, currentStock, currentStock, today, new Date().toISOString()],
+    const existingLog = await db.execute({
+      sql: 'SELECT id, total_stock FROM daily_stock_log WHERE item_id = ? AND log_date = ?',
+      args: [id, today],
     });
+    if (existingLog.rows.length > 0) {
+      const prevTotal = Number((existingLog.rows[0] as any).total_stock || 0);
+      await db.execute({
+        sql: `UPDATE daily_stock_log
+              SET total_stock = ?, added_stock = ?, remaining_stock = ?
+              WHERE id = ?`,
+        args: [prevTotal + currentStock, currentStock, currentStock, String((existingLog.rows[0] as any).id)],
+      });
+    } else {
+      await db.execute({
+        sql: `INSERT INTO daily_stock_log (id, item_id, item_name, total_stock, added_stock, remaining_stock, log_date, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [`LOG-${id}-${today}`, id, name, currentStock, currentStock, currentStock, today, new Date().toISOString()],
+      });
+    }
 
     const categories = await getMenuCategoriesFromTurso();
     return NextResponse.json({ ok: true, categories });
@@ -98,11 +112,25 @@ export async function PATCH(req: Request) {
     });
 
     const today = new Date().toISOString().slice(0, 10);
-    await db.execute({
-      sql: `INSERT INTO daily_stock_log (id, item_id, item_name, added_qty, total_qty, remaining_qty, log_date, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [`LOG-${Date.now()}`, id, String(body.name || id), currentStock, currentStock, currentStock, today, new Date().toISOString()],
+    const existingLog = await db.execute({
+      sql: 'SELECT id, total_stock FROM daily_stock_log WHERE item_id = ? AND log_date = ?',
+      args: [id, today],
     });
+    if (existingLog.rows.length > 0) {
+      const prevTotal = Number((existingLog.rows[0] as any).total_stock || 0);
+      await db.execute({
+        sql: `UPDATE daily_stock_log
+              SET total_stock = ?, added_stock = ?, remaining_stock = ?
+              WHERE id = ?`,
+        args: [prevTotal + currentStock, currentStock, currentStock, String((existingLog.rows[0] as any).id)],
+      });
+    } else {
+      await db.execute({
+        sql: `INSERT INTO daily_stock_log (id, item_id, item_name, total_stock, added_stock, remaining_stock, log_date, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [`LOG-${id}-${today}`, id, String(body.name || id), currentStock, currentStock, currentStock, today, new Date().toISOString()],
+      });
+    }
 
     const categories = await getMenuCategoriesFromTurso();
     return NextResponse.json({ ok: true, categories });
