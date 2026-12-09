@@ -130,13 +130,8 @@ export default function MenuItemsPage() {
   };
 
   useEffect(() => {
-    const user = getCurrentUser();
-    if (!user) {
-      // password-free mode
-      return;
-    }
     loadMenu();
-  }, [router]);
+  }, []);
 
   // Flatten dishes
   const allDishes = useMemo(() => {
