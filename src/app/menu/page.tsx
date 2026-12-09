@@ -66,7 +66,7 @@ export default function MenuItemsPage() {
   const loadMenu = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/menu', { cache: 'no-store' });
+      const res = await fetch(`/api/menu?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const cats = await res.json();
         if (Array.isArray(cats)) {
