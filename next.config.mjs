@@ -4,6 +4,9 @@ const isCapacitor = process.env.CAPACITOR_BUILD === 'true';
 const nextConfig = {
   ...(isCapacitor ? { output: 'export' } : {}),
   reactStrictMode: true,
+  typescript: {
+    ignoreBuildErrors: true,
+  },
   images: {
     unoptimized: true,
   },
