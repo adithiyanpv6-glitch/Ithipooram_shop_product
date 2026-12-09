@@ -48,8 +48,9 @@ function WaiterScreenContent() {
         const res = await fetch('/api/menu', { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
+        const cats = Array.isArray(data) ? data : (data.categories || []);
         const flat: MenuItem[] = [];
-        (data.categories || []).forEach((cat: any) => {
+        cats.forEach((cat: any) => {
           (cat.items || []).forEach((item: any) => {
             flat.push({
               id: item.id,
