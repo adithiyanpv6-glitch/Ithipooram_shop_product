@@ -81,7 +81,77 @@ function WaiterBillsDetailContent() {
     });
     fetchBills();
     if (typeof window !== 'undefined') {
-      window.print();
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('en-IN');
+      const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      const grandTotal = (bill.totalPaise / 100).toFixed(2);
+      const rowsHtml = bill.items
+        .map((i) => {
+          const rate = (i.pricePaise / 100).toFixed(0);
+          const tot = ((i.pricePaise * i.quantity) / 100).toFixed(0);
+          return `<tr>
+            <td style="text-align:left;padding:2px 0;">${i.name}</td>
+            <td style="text-align:center;">${i.quantity}</td>
+            <td style="text-align:right;">${rate}</td>
+            <td style="text-align:right;">${tot}</td>
+          </tr>`;
+        })
+        .join('');
+
+      const printWin = window.open('', '_blank', 'width=320,height=600');
+      if (printWin) {
+        printWin.document.write(`
+          <html>
+            <head>
+              <title>Bill ${bill.orderNumber}</title>
+              <style>
+                @page { margin: 2mm; size: 58mm auto; }
+                body { font-family: monospace; width: 54mm; margin: 0 auto; font-size: 11px; color: #000; }
+                .center { text-align: center; }
+                .bold { font-weight: bold; }
+                .line { border-top: 1px dashed #000; margin: 5px 0; }
+                table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                th { border-bottom: 1px dashed #000; padding-bottom: 2px; }
+              </style>
+            </head>
+            <body>
+              <div class="center bold" style="font-size:15px;">ഇത്തിപ്പൂരം</div>
+              <div class="center bold" style="font-size:13px;">ITHI POORAM</div>
+              <div class="center">Vanchiyoor, Trivandrum</div>
+              <div class="line"></div>
+              <div>Inv: ${bill.orderNumber}</div>
+              <div>Date: ${dateStr} &nbsp; Time: ${timeStr}</div>
+              <div>Waiter: ${bill.waiterName} (${bill.waiterId})</div>
+              <div class="line"></div>
+              <table>
+                <thead>
+                  <tr>
+                    <th style="text-align:left;">ITEM</th>
+                    <th style="text-align:center;">QTY</th>
+                    <th style="text-align:right;">RATE</th>
+                    <th style="text-align:right;">TOTAL</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+              <div class="line"></div>
+              <div class="bold" style="display:flex;justify-content:space-between;font-size:13px;">
+                <span>GRAND TOTAL:</span>
+                <span>₹${grandTotal}</span>
+              </div>
+              <div>Payment: [CASH]</div>
+              <div class="line"></div>
+              <div class="center bold">നന്ദി! വീണ്ടും വരിക</div>
+              <div class="center">Thank You! Visit Again</div>
+            </body>
+          </html>
+        `);
+        printWin.document.close();
+        printWin.focus();
+        printWin.print();
+      } else {
+        window.print();
+      }
     }
   };
 
