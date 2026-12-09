@@ -112,6 +112,7 @@ export default function CustomBillingPage() {
   const handleDeleteWaiter = async (e: React.MouseEvent, id: string) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!confirm('Delete this waiter and all their bills from the database?')) return;
     const res = await fetch('/api/waiter-billing', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
