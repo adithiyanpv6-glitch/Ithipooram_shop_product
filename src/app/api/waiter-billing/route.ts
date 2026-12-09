@@ -133,6 +133,38 @@ export async function POST(req: Request) {
           bill.sentAt || new Date().toISOString(),
         ],
       });
+
+      // Deduct stock from menu_stock for each ordered item
+      for (const item of bill.items) {
+        await db.execute({
+          sql: `UPDATE menu_stock
+                SET current_stock = MAX(0, current_stock - ?),
+                    in_stock = CASE WHEN MAX(0, current_stock - ?) > 0 THEN 1 ELSE 0 END,
+                    updated_at = ?
+                WHERE id = ?`,
+          args: [item.quantity, item.quantity, new Date().toISOString(), item.id],
+        });
+      }
+
+      // Record in sales_ledger for daily sales & money tracking
+      const today = new Date().toISOString().slice(0, 10);
+      await db.execute({
+        sql: `INSERT OR REPLACE INTO sales_ledger
+              (id, order_number, waiter_id, waiter_name, items_json, total_paise, payment_mode, sale_date, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          bill.id,
+          bill.orderNumber,
+          bill.waiterId,
+          bill.waiterName,
+          JSON.stringify(bill.items),
+          bill.totalPaise,
+          'CASH',
+          today,
+          bill.createdAt,
+        ],
+      });
+
       const store = await readStore();
       return NextResponse.json({ bill, store });
     }
