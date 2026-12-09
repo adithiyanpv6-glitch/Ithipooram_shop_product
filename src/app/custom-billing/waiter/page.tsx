@@ -115,8 +115,9 @@ function WaiterBillsDetailContent() {
               </style>
             </head>
             <body>
-              <div class="center bold" style="font-size:15px;">ഇത്തിപ്പൂരം</div>
-              <div class="center bold" style="font-size:13px;">ITHI POORAM</div>
+              <div class="center" style="margin-bottom:4px;">
+                <img src="${window.location.origin}/brand-calligraphy-cropped.png" alt="ITHI POORAM" style="max-width:44mm;height:auto;filter:contrast(200%);" />
+              </div>
               <div class="center">Vanchiyoor, Trivandrum</div>
               <div class="line"></div>
               <div>Inv: ${bill.orderNumber}</div>

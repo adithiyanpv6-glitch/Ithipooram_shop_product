@@ -110,13 +110,16 @@ function WaiterScreenContent() {
         )
       );
     } else {
+      const now = new Date();
+      const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+      const seq = String(orders.length + 1).padStart(3, '0');
       const newOrder: LocalOrder = {
         id: `ORD-${Date.now()}`,
-        orderNumber: `#${Math.floor(100 + Math.random() * 900)}`,
+        orderNumber: `${waiterId}-${yyyymmdd}-${seq}`,
         items: cart,
         totalPaise: cartTotalPaise,
         status: 'ACTIVE',
-        createdAt: new Date().toISOString(),
+        createdAt: now.toISOString(),
       };
       setOrders((prev) => [newOrder, ...prev]);
     }
