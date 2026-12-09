@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { ensureTursoSchema } from '@/lib/tursoDb';
 
+export const dynamic = 'force-dynamic';
+
 export interface WaiterRecord {
   id: string;
   name: string;

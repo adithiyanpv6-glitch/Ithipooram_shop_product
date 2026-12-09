@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { ensureTursoSchema } from '@/lib/tursoDb';
 
+export const dynamic = 'force-dynamic';
+
 async function getMenuCategoriesFromTurso() {
   const db = await ensureTursoSchema();
   const res = await db.execute('SELECT * FROM menu_stock ORDER BY category ASC, name ASC');
