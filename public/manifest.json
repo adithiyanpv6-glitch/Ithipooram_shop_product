@@ -2,7 +2,7 @@
   "name": "ഇത്തിപ്പൂരം POS - Restaurant Terminal",
   "short_name": "ഇത്തിപ്പൂരം POS",
   "description": "Main Billing POS Counter, Tables & Daily Revenue Management for Ithi Pooram",
-  "start_url": "/",
+  "start_url": ".",
   "scope": "/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
