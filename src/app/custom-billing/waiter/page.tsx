@@ -115,6 +115,7 @@ function WaiterBillsDetailContent() {
               </style>
             </head>
             <body>
+              <div style="height:24px;">&nbsp;</div>
               <div class="center" style="margin-bottom:4px;">
                 <img src="${window.location.origin}/brand-calligraphy-cropped.png" alt="ITHI POORAM" style="max-width:44mm;height:auto;filter:contrast(200%);" />
               </div>
@@ -144,12 +145,16 @@ function WaiterBillsDetailContent() {
               <div class="line"></div>
               <div class="center bold">നന്ദി! വീണ്ടും വരിക</div>
               <div class="center">Thank You! Visit Again</div>
+              <div style="height:24px;">&nbsp;</div>
+              <script>
+                window.onload = function() {
+                  setTimeout(function() { window.focus(); window.print(); }, 150);
+                };
+              </script>
             </body>
           </html>
         `);
         printWin.document.close();
-        printWin.focus();
-        printWin.print();
       } else {
         window.print();
       }
