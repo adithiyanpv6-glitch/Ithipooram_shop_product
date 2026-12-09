@@ -67,9 +67,9 @@ export async function POST(req: Request) {
 
     const today = new Date().toISOString().slice(0, 10);
     await db.execute({
-      sql: `INSERT INTO daily_stock_log (id, item_id, item_name, added_qty, log_date, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)`,
-      args: [`LOG-${Date.now()}`, id, name, currentStock, today, new Date().toISOString()],
+      sql: `INSERT INTO daily_stock_log (id, item_id, item_name, added_qty, total_qty, remaining_qty, log_date, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [`LOG-${Date.now()}`, id, name, currentStock, currentStock, currentStock, today, new Date().toISOString()],
     });
 
     const categories = await getMenuCategoriesFromTurso();
@@ -99,9 +99,9 @@ export async function PATCH(req: Request) {
 
     const today = new Date().toISOString().slice(0, 10);
     await db.execute({
-      sql: `INSERT INTO daily_stock_log (id, item_id, item_name, added_qty, log_date, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)`,
-      args: [`LOG-${Date.now()}`, id, String(body.name || id), currentStock, today, new Date().toISOString()],
+      sql: `INSERT INTO daily_stock_log (id, item_id, item_name, added_qty, total_qty, remaining_qty, log_date, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [`LOG-${Date.now()}`, id, String(body.name || id), currentStock, currentStock, currentStock, today, new Date().toISOString()],
     });
 
     const categories = await getMenuCategoriesFromTurso();
