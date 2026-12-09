@@ -77,11 +77,44 @@ export default function MenuItemsPage() {
             cats.forEach(c => (c.items || []).forEach((it: any) => flat.push({ ...it, category: c.name })));
             localStorage.setItem('ithipooram_custom_menu_dishes', JSON.stringify(flat));
           }
+          return;
         }
       }
+      throw new Error('Offline APK mode');
     } catch (e) {
       console.error('Failed to load menu items from server:', e);
-      // Fallback to local storage
+      // Fallback to SQLite first, then localStorage
+      try {
+        const { getLocalSqliteDb } = await import('@/lib/localSqliteDb');
+        const db = await getLocalSqliteDb();
+        if (db) {
+          const res = await db.query('SELECT * FROM menu_items');
+          const rows = res.values || [];
+          if (rows.length > 0) {
+            const catMap: Record<string, any[]> = {};
+            rows.forEach((r: any) => {
+              const cat = r.category || 'Kerala Specials';
+              if (!catMap[cat]) catMap[cat] = [];
+              catMap[cat].push({
+                id: r.id,
+                name: r.name,
+                malayalamName: r.malayalam_name || '',
+                pricePaise: r.price_paise,
+                currentStock: 30,
+                inStock: r.in_stock !== 0,
+                station: r.station || 'Main Kitchen',
+              });
+            });
+            const sqliteCats = Object.entries(catMap).map(([name, items], idx) => ({
+              id: `CAT-SQL-${idx}`,
+              name,
+              items,
+            }));
+            setCategories(sqliteCats);
+            return;
+          }
+        }
+      } catch {}
       if (typeof window !== 'undefined') {
         const cached = localStorage.getItem('ithipooram_menu_categories');
         if (cached) {
@@ -99,7 +132,7 @@ export default function MenuItemsPage() {
   useEffect(() => {
     const user = getCurrentUser();
     if (!user) {
-      router.replace('/login');
+      // password-free mode
       return;
     }
     loadMenu();
@@ -140,7 +173,7 @@ export default function MenuItemsPage() {
       localStorage.removeItem('ithipooram_user');
       localStorage.removeItem('ithipooram_token');
     }
-    router.replace('/login');
+    // password-free mode
   };
 
   // Add Item Handler (Save Item or Save & Next)
@@ -192,7 +225,7 @@ export default function MenuItemsPage() {
           await loadMenu();
         }
       } else {
-        await loadMenu();
+        throw new Error('Offline APK mode');
       }
 
       // Reset fields
@@ -205,7 +238,63 @@ export default function MenuItemsPage() {
         setIsAddModalOpen(false);
       }
     } catch (e) {
-      alert('Error saving item');
+      // Offline APK fallback: save directly to localStorage
+      const updated = [...categories];
+      const catName = newDish.category || 'Kerala Specials';
+      let catIdx = updated.findIndex((c: any) => c.name === catName);
+      if (catIdx === -1) {
+        updated.push({ id: `CAT-${Date.now()}`, name: catName, items: [] });
+        catIdx = updated.length - 1;
+      }
+      const offlineItem = {
+        id: newDish.id,
+        name: newDish.name,
+        malayalamName: newDish.malayalamName,
+        pricePaise: newDish.pricePaise,
+        currentStock: newDish.quantity,
+        inStock: newDish.quantity > 0,
+        image: itemImageUrl || '',
+        station: 'Main Kitchen',
+      };
+      updated[catIdx] = {
+        ...updated[catIdx],
+        items: [...(updated[catIdx].items || []), offlineItem],
+      };
+      setCategories(updated);
+      try {
+        const { getLocalSqliteDb } = await import('@/lib/localSqliteDb');
+        const db = await getLocalSqliteDb();
+        if (db) {
+          await db.run(
+            `INSERT OR REPLACE INTO menu_items (id, name, malayalam_name, category, price_paise, station, in_stock, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              offlineItem.id,
+              offlineItem.name,
+              offlineItem.malayalamName || '',
+              catName,
+              offlineItem.pricePaise,
+              offlineItem.station,
+              offlineItem.inStock ? 1 : 0,
+              new Date().toISOString(),
+            ]
+          );
+        }
+      } catch {}
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('ithipooram_menu_categories', JSON.stringify(updated));
+        const flat: any[] = [];
+        updated.forEach((c: any) => (c.items || []).forEach((it: any) => flat.push({ ...it, category: c.name })));
+        localStorage.setItem('ithipooram_custom_menu_dishes', JSON.stringify(flat));
+      }
+      setItemName('');
+      setItemMalayalamName('');
+      setSalePrice('');
+      setCurrentStock('30');
+      setItemImageUrl('');
+      if (!keepOpen) {
+        setIsAddModalOpen(false);
+      }
     }
   };
 

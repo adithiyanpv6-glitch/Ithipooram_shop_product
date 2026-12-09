@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">IthiPooram Admin POS</string>
+    <string name="title_activity_main">IthiPooram Admin POS</string>
+    <string name="package_name">com.ithipooram.pos</string>
+    <string name="custom_url_scheme">com.ithipooram.pos</string>
+</resources>

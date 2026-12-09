@@ -878,7 +878,7 @@ export default function BillingTerminalPage() {
   useEffect(() => {
     const u = getCurrentUser();
     if (!u) {
-      router.replace('/login');
+      // password-free mode
       return;
     }
     setCashier(u);

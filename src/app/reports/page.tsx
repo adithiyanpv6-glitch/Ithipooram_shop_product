@@ -171,7 +171,7 @@ export default function ReportsPage() {
   useEffect(() => {
     const user = getCurrentUser();
     if (!user) {
-      router.replace('/login');
+      // password-free mode
       return;
     }
     loadReports();
@@ -182,7 +182,7 @@ export default function ReportsPage() {
       localStorage.removeItem('ithipooram_user');
       localStorage.removeItem('ithipooram_token');
     }
-    router.replace('/login');
+    // password-free mode
   };
 
   const formatRupees = (paise: number = 0) => `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 0 })}`;

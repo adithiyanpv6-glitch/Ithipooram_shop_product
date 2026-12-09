@@ -5,6 +5,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Lock, Delete, AlertCircle, ShieldCheck, RefreshCw, LogOut } from 'lucide-react';
 
 export default function ScreenLockGuard() {
+  // Password / PIN lock disabled for fresh password-free Admin APK
+  return null;
+}
+
+function _DisabledScreenLockGuard() {
   const pathname = usePathname();
   const router = useRouter();
   const [isLocked, setIsLocked] = useState(false);

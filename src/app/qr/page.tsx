@@ -163,7 +163,7 @@ export default function TablesManagementPage() {
   useEffect(() => {
     const user = getCurrentUser();
     if (!user) {
-      router.replace('/login');
+      // password-free mode
       return;
     }
     loadData();
@@ -176,7 +176,7 @@ export default function TablesManagementPage() {
       localStorage.removeItem('ithipooram_user');
       localStorage.removeItem('ithipooram_token');
     }
-    router.replace('/login');
+    // password-free mode
   };
 
   // Preview generated table codes (with fully customizable seat sharing letters like A, B, C, D)

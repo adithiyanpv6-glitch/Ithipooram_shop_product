@@ -1,0 +1,154 @@
+import { NextResponse } from 'next/server';
+import { ensureTursoSchema } from '@/lib/tursoDb';
+
+export interface WaiterRecord {
+  id: string;
+  name: string;
+  waiterId: string;
+  createdAt: string;
+}
+
+export interface WaiterBillItem {
+  id: string;
+  name: string;
+  pricePaise: number;
+  quantity: number;
+}
+
+export interface WaiterBill {
+  id: string;
+  waiterId: string;
+  waiterName: string;
+  orderNumber: string;
+  items: WaiterBillItem[];
+  totalPaise: number;
+  status: 'ACTIVE' | 'SENT_TO_ADMIN' | 'PRINTED';
+  createdAt: string;
+  sentAt?: string;
+}
+
+async function readStore() {
+  const db = await ensureTursoSchema();
+  const waitersRes = await db.execute('SELECT id, name, waiter_id, created_at FROM waiters ORDER BY created_at ASC');
+  const billsRes = await db.execute('SELECT id, waiter_id, waiter_name, order_number, items_json, total_paise, status, created_at, sent_at FROM waiter_bills ORDER BY created_at DESC');
+
+  const waiters: WaiterRecord[] = waitersRes.rows.map((r: any) => ({
+    id: String(r.id),
+    name: String(r.name),
+    waiterId: String(r.waiter_id),
+    createdAt: String(r.created_at),
+  }));
+
+  const bills: WaiterBill[] = billsRes.rows.map((r: any) => ({
+    id: String(r.id),
+    waiterId: String(r.waiter_id),
+    waiterName: String(r.waiter_name),
+    orderNumber: String(r.order_number),
+    items: JSON.parse(String(r.items_json || '[]')),
+    totalPaise: Number(r.total_paise || 0),
+    status: String(r.status) as WaiterBill['status'],
+    createdAt: String(r.created_at),
+    sentAt: r.sent_at ? String(r.sent_at) : undefined,
+  }));
+
+  return { waiters, bills };
+}
+
+export async function GET() {
+  try {
+    const store = await readStore();
+    return NextResponse.json(store);
+  } catch (err: any) {
+    return NextResponse.json({ error: err?.message || 'Database error' }, { status: 500 });
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json();
+    const db = await ensureTursoSchema();
+
+    if (body.action === 'REGISTER_WAITER') {
+      const name = String(body.name || '').trim();
+      const waiterId = String(body.waiterId || '').trim();
+      if (!name || !waiterId) {
+        return NextResponse.json({ error: 'Name and Waiter ID are required' }, { status: 400 });
+      }
+      const existing = await db.execute({
+        sql: 'SELECT id FROM waiters WHERE LOWER(waiter_id) = LOWER(?)',
+        args: [waiterId],
+      });
+      if (existing.rows.length > 0) {
+        return NextResponse.json({ error: 'Waiter ID already exists' }, { status: 409 });
+      }
+      const waiter: WaiterRecord = {
+        id: `W-${Date.now()}`,
+        name,
+        waiterId,
+        createdAt: new Date().toISOString(),
+      };
+      await db.execute({
+        sql: 'INSERT INTO waiters (id, name, waiter_id, created_at) VALUES (?, ?, ?, ?)',
+        args: [waiter.id, waiter.name, waiter.waiterId, waiter.createdAt],
+      });
+      const store = await readStore();
+      return NextResponse.json({ waiter, store });
+    }
+
+    if (body.action === 'DELETE_WAITER') {
+      const waiterId = String(body.waiterId || '');
+      await db.execute({
+        sql: 'DELETE FROM waiters WHERE waiter_id = ?',
+        args: [waiterId],
+      });
+      const store = await readStore();
+      return NextResponse.json({ store });
+    }
+
+    if (body.action === 'SEND_BILL') {
+      const bill: WaiterBill = {
+        id: body.id || `WB-${Date.now()}`,
+        waiterId: String(body.waiterId),
+        waiterName: String(body.waiterName || body.waiterId),
+        orderNumber: String(body.orderNumber || `ORD-${Math.floor(100 + Math.random() * 900)}`),
+        items: Array.isArray(body.items) ? body.items : [],
+        totalPaise: Number(body.totalPaise || 0),
+        status: 'SENT_TO_ADMIN',
+        createdAt: body.createdAt || new Date().toISOString(),
+        sentAt: new Date().toISOString(),
+      };
+      await db.execute({
+        sql: `INSERT OR REPLACE INTO waiter_bills
+              (id, waiter_id, waiter_name, order_number, items_json, total_paise, status, created_at, sent_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          bill.id,
+          bill.waiterId,
+          bill.waiterName,
+          bill.orderNumber,
+          JSON.stringify(bill.items),
+          bill.totalPaise,
+          bill.status,
+          bill.createdAt,
+          bill.sentAt || new Date().toISOString(),
+        ],
+      });
+      const store = await readStore();
+      return NextResponse.json({ bill, store });
+    }
+
+    if (body.action === 'MARK_PRINTED') {
+      const billId = String(body.billId || '');
+      await db.execute({
+        sql: "UPDATE waiter_bills SET status = 'PRINTED' WHERE id = ?",
+        args: [billId],
+      });
+      const store = await readStore();
+      return NextResponse.json({ store });
+    }
+
+    return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
+  } catch (err: any) {
+    return NextResponse.json({ error: err?.message || 'Server error' }, { status: 500 });
+  }
+}

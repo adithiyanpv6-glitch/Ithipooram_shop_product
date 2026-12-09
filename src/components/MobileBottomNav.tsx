@@ -9,7 +9,7 @@ import {
   Receipt, 
   UtensilsCrossed, 
   ChefHat, 
-  MoreHorizontal,
+  UserCheck,
   Download,
   X
 } from 'lucide-react';
@@ -47,20 +47,20 @@ export default function MobileBottomNav() {
     setDeferredPrompt(null);
   };
 
-  // Do not render bottom nav on customer ordering or login pages
-  if (pathname === '/login' || pathname.startsWith('/order') || pathname.startsWith('/t/')) {
+  // Do not render bottom nav on customer ordering, waiter ordering, or login pages
+  if (pathname === '/login' || pathname.startsWith('/order') || pathname.startsWith('/waiter') || pathname.startsWith('/t/')) {
     return null;
   }
 
   // 6-item mobile bottom navigation bar:
-  // Home, Tables, Billing, Items, KDS, More
+  // Home, Tables, Billing, Items, KDS, Custom Billing
   const navItems = [
     { label: 'Home', href: '/', icon: Home, match: pathname === '/' },
     { label: 'Tables', href: '/qr', icon: Grid3X3, match: pathname.startsWith('/qr') },
     { label: 'Billing', href: '/billing', icon: Receipt, match: pathname.startsWith('/billing') },
     { label: 'Items', href: '/menu', icon: UtensilsCrossed, match: pathname.startsWith('/menu') },
     { label: 'KDS', href: '/kitchen', icon: ChefHat, match: pathname.startsWith('/kitchen') },
-    { label: 'More', href: '/users', icon: MoreHorizontal, match: pathname.startsWith('/users') || pathname.startsWith('/reports') },
+    { label: 'Custom Billing', href: '/custom-billing', icon: UserCheck, match: pathname.startsWith('/custom-billing') },
   ];
 
   return (

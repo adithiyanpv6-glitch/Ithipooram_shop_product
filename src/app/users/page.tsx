@@ -785,7 +785,7 @@ export default function MorePage() {
   useEffect(() => {
     const user = getCurrentUser();
     if (!user) {
-      router.replace('/login');
+      // password-free mode
     }
     // Load persisted extraLines for printer tear-off
     if (typeof window !== 'undefined') {
@@ -809,7 +809,7 @@ export default function MorePage() {
       localStorage.removeItem('ithipooram_user');
       localStorage.removeItem('ithipooram_token');
     }
-    router.replace('/login');
+    // password-free mode
   };
 
   // Direct Bluetooth Test Print for SEZNIK 58mm
@@ -871,7 +871,7 @@ export default function MorePage() {
           localStorage.clear();
         }
         setTimeout(() => {
-          router.replace('/login');
+          // password-free mode
         }, 1500);
       } else {
         const d = await res.json();

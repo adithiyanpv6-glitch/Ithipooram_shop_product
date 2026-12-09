@@ -158,3 +158,19 @@ button, a, input, select, textarea {
     font-weight: bold !important;
   }
 }
+
+/* Mobile-first Android & iOS responsive layout fix (6.1" - 6.8" phones) */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  max-width: 100vw;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  padding-top: 28px;
+  background-color: #000000;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}

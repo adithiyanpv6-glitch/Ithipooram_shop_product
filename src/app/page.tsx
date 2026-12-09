@@ -197,15 +197,12 @@ export default function RootHomePage() {
     return directBillCart.reduce((acc, it) => acc + (it.pricePaise * it.qty), 0);
   }, [directBillCart]);
 
-  // Auth Guard
+  // Auto-enter Admin POS without login/PIN & initialize local SQLite DB on Android
   useEffect(() => {
-    const user = getCurrentUser();
-    if (!user) {
-      router.replace('/login');
-      return;
-    }
-    setCurrentUser(user);
-  }, [router]);
+    const user = getCurrentUser() || { id: 'admin', name: 'Admin', role: 'ADMIN', username: 'admin' };
+    setCurrentUser(user as any);
+    import('@/lib/localSqliteDb').then((m) => m.getLocalSqliteDb()).catch(() => {});
+  }, []);
 
   // Load overview, running orders, and tables
   const loadDashboardData = async () => {
