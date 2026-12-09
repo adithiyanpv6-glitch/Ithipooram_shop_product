@@ -41,36 +41,66 @@ function WaiterScreenContent() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [sending, setSending] = useState(false);
 
-  // Load live menu & stock from Admin
+  // Load live menu & today's completed orders for this waiter from Turso
   useEffect(() => {
-    const loadMenu = async () => {
+    const loadMenuAndOrders = async () => {
       try {
-        const res = await fetch('/api/menu', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        const cats = Array.isArray(data) ? data : (data.categories || []);
-        const flat: MenuItem[] = [];
-        cats.forEach((cat: any) => {
-          (cat.items || []).forEach((item: any) => {
-            flat.push({
-              id: item.id,
-              name: item.name,
-              pricePaise: item.pricePaise,
-              inStock: item.inStock !== false,
-              stockCount: item.stockCount,
-              categoryName: cat.name,
+        const res = await fetch(`/api/menu?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          const cats = Array.isArray(data) ? data : (data.categories || []);
+          const flat: MenuItem[] = [];
+          cats.forEach((cat: any) => {
+            (cat.items || []).forEach((item: any) => {
+              flat.push({
+                id: item.id,
+                name: item.name,
+                pricePaise: item.pricePaise,
+                inStock: item.inStock !== false,
+                stockCount: item.stockCount,
+                categoryName: cat.name,
+              });
             });
           });
-        });
-        setMenuItems(flat);
+          setMenuItems(flat);
+        }
+      } catch {
+        // ignore
+      }
+
+      try {
+        const billRes = await fetch(`/api/waiter-billing?t=${Date.now()}`, { cache: 'no-store' });
+        if (billRes.ok) {
+          const billData = await billRes.json();
+          const today = new Date().toISOString().slice(0, 10);
+          const todaysCompleted: LocalOrder[] = (billData.bills || [])
+            .filter(
+              (b: any) =>
+                b.waiterId === waiterId &&
+                String(b.createdAt || '').slice(0, 10) === today
+            )
+            .map((b: any) => ({
+              id: b.id,
+              orderNumber: b.orderNumber,
+              items: b.items || [],
+              totalPaise: b.totalPaise,
+              status: 'COMPLETED' as const,
+              createdAt: b.createdAt,
+            }));
+
+          setOrders((prev) => {
+            const activeOnly = prev.filter((o) => o.status === 'ACTIVE');
+            return [...activeOnly, ...todaysCompleted];
+          });
+        }
       } catch {
         // ignore
       }
     };
-    loadMenu();
-    const interval = setInterval(loadMenu, 5000);
+    loadMenuAndOrders();
+    const interval = setInterval(loadMenuAndOrders, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [waiterId]);
 
   const startNewOrder = () => {
     setEditingOrderId(null);
