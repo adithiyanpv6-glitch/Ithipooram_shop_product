@@ -72,6 +72,31 @@ export async function POST(req: Request) {
   }
 }
 
+export async function PATCH(req: Request) {
+  try {
+    const body = await req.json();
+    const id = String(body.id || body.itemId || '');
+    if (!id) {
+      return NextResponse.json({ error: 'Item ID is required' }, { status: 400 });
+    }
+    const db = await ensureTursoSchema();
+    const currentStock = Number(body.currentStock ?? body.stockCount ?? 0);
+    const inStock = currentStock > 0 ? 1 : 0;
+
+    await db.execute({
+      sql: `UPDATE menu_stock
+            SET current_stock = ?, in_stock = ?, updated_at = ?
+            WHERE id = ?`,
+      args: [currentStock, inStock, new Date().toISOString(), id],
+    });
+
+    const categories = await getMenuCategoriesFromTurso();
+    return NextResponse.json({ ok: true, categories });
+  } catch (err: any) {
+    return NextResponse.json({ error: err?.message || 'Update failed' }, { status: 500 });
+  }
+}
+
 export async function DELETE(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
