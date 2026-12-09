@@ -106,16 +106,16 @@ function WaiterBillsDetailContent() {
               <title>Bill ${bill.orderNumber}</title>
               <style>
                 @page { margin: 2mm; size: 58mm auto; }
-                body { font-family: monospace; width: 54mm; margin: 0 auto; font-size: 11px; color: #000; }
+                body { font-family: monospace; width: 54mm; margin: 0 auto; font-size: 13px; font-weight: 600; color: #000; }
                 .center { text-align: center; }
-                .bold { font-weight: bold; }
-                .line { border-top: 1px dashed #000; margin: 5px 0; }
-                table { width: 100%; border-collapse: collapse; font-size: 11px; }
-                th { border-bottom: 1px dashed #000; padding-bottom: 2px; }
+                .bold { font-weight: 900; }
+                .line { border-top: 1.5px dashed #000; margin: 6px 0; }
+                table { width: 100%; border-collapse: collapse; font-size: 13px; font-weight: 700; }
+                th { border-bottom: 1.5px dashed #000; padding-bottom: 3px; font-size: 12px; }
               </style>
             </head>
             <body>
-              <div style="height:24px;">&nbsp;</div>
+              <div style="height:36px;">&nbsp;</div>
               <div class="center" style="margin-bottom:4px;">
                 <img src="${window.location.origin}/brand-calligraphy-cropped.png" alt="ITHI POORAM" style="max-width:44mm;height:auto;filter:contrast(200%);" />
               </div>
@@ -137,15 +137,15 @@ function WaiterBillsDetailContent() {
                 <tbody>${rowsHtml}</tbody>
               </table>
               <div class="line"></div>
-              <div class="bold" style="display:flex;justify-content:space-between;font-size:13px;">
+              <div class="bold" style="display:flex;justify-content:space-between;font-size:16px;">
                 <span>GRAND TOTAL:</span>
                 <span>₹${grandTotal}</span>
               </div>
-              <div>Payment: [CASH]</div>
+              <div style="font-size:13px;">Payment: [CASH]</div>
               <div class="line"></div>
-              <div class="center bold">നന്ദി! വീണ്ടും വരിക</div>
-              <div class="center">Thank You! Visit Again</div>
-              <div style="height:24px;">&nbsp;</div>
+              <div class="center bold" style="font-size:14px;">നന്ദി! വീണ്ടും വരിക</div>
+              <div class="center bold" style="font-size:13px;">Thank You! Visit Again</div>
+              <div style="height:36px;">&nbsp;</div>
               <script>
                 window.onload = function() {
                   setTimeout(function() { window.focus(); window.print(); }, 150);

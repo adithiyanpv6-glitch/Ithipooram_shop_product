@@ -160,7 +160,7 @@ function WaiterScreenContent() {
 
   if (view === 'MENU') {
     return (
-      <div className="min-h-screen bg-zinc-50 text-zinc-900 pb-28 px-4 pt-4 max-w-md mx-auto">
+      <div className="min-h-screen w-full bg-zinc-50 text-zinc-900 pb-28 px-3 pt-4">
         <header className="flex items-center justify-between mb-4">
           <button
             onClick={() => setView('HOME')}
@@ -246,7 +246,7 @@ function WaiterScreenContent() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900 pb-12 px-4 pt-5 max-w-md mx-auto">
+    <div className="min-h-screen w-full bg-zinc-50 text-zinc-900 pb-12 px-3 pt-5">
       {/* Header */}
       <header className="flex items-center justify-between mb-5">
         <div>
