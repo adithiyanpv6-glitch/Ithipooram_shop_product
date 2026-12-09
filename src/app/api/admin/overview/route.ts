@@ -43,12 +43,18 @@ export async function GET(req: Request) {
       }));
 
     return NextResponse.json({
+      kpis: {
+        grossSalesPaise: totalSalesPaise,
+        paidOrdersCount: totalOrders,
+        averageOrderValuePaise: avgOrderValuePaise,
+      },
       todayOrders: totalOrders,
       todaySalesPaise: totalSalesPaise,
       runningOrders: 0,
       toCollectPaise: 0,
       activeTablesCount: 0,
       avgOrderValuePaise,
+      topSellingItems: [],
       timeline,
     });
   } catch (err: any) {
