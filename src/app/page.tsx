@@ -828,16 +828,37 @@ export default function RootHomePage() {
       {/* 2. MOBILE TOP BAR HEADER (Large Brand Name, Starts from Left)  */}
       {/* ============================================================== */}
       <header className="md:hidden bg-[#0C0E12] text-white px-4 py-3 border-b border-zinc-800 flex items-center justify-between sticky top-0 z-40">
-        <div className="flex items-center justify-start gap-2.5">
-          <Link
-            href="/users"
-            title="More Options (Printer, Reports, Security)"
+        <div className="flex items-center justify-start gap-2.5 relative">
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById('home-more-drawer');
+              if (el) el.classList.toggle('hidden');
+            }}
+            title="More Options"
             className="p-2 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-white flex flex-col justify-center items-center gap-1 shrink-0"
           >
             <span className="w-4 h-0.5 bg-white rounded-full" />
             <span className="w-4 h-0.5 bg-white rounded-full" />
             <span className="w-4 h-0.5 bg-white rounded-full" />
-          </Link>
+          </button>
+          <div
+            id="home-more-drawer"
+            className="hidden absolute top-14 left-0 w-56 bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl p-2 z-50 space-y-1"
+          >
+            <Link href="/reports" className="block px-3 py-2.5 rounded-xl text-xs font-bold text-white hover:bg-zinc-800">
+              📊 Reports &amp; Daily PDF
+            </Link>
+            <Link href="/users" className="block px-3 py-2.5 rounded-xl text-xs font-bold text-white hover:bg-zinc-800">
+              🪑 Table Management &amp; Printer
+            </Link>
+            <Link href="/bill-editor" className="block px-3 py-2.5 rounded-xl text-xs font-bold text-white hover:bg-zinc-800">
+              🧾 Bill Editor
+            </Link>
+            <Link href="/audit" className="block px-3 py-2.5 rounded-xl text-xs font-bold text-white hover:bg-zinc-800">
+              🛡️ Security &amp; Audit Logs
+            </Link>
+          </div>
           <img 
             src="/brand-calligraphy-uploaded.png" 
             alt="ഇത്തിപ്പൂരം" 
