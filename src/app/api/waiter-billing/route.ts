@@ -103,6 +103,14 @@ export async function POST(req: Request) {
         sql: 'DELETE FROM waiters WHERE waiter_id = ?',
         args: [waiterId],
       });
+      await db.execute({
+        sql: 'DELETE FROM waiter_bills WHERE waiter_id = ?',
+        args: [waiterId],
+      });
+      await db.execute({
+        sql: 'DELETE FROM sales_ledger WHERE waiter_id = ?',
+        args: [waiterId],
+      });
       const store = await readStore();
       return NextResponse.json({ store });
     }
