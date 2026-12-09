@@ -47,14 +47,15 @@ export async function POST(req: Request) {
     const nowIso = new Date().toISOString();
 
     const existing = await db.execute({
-      sql: `SELECT id, first_added, second_added, total_quantity FROM "${tableName}" WHERE LOWER(item_name) = LOWER(?)`,
+      sql: `SELECT id, current_stock, first_added, second_added, total_quantity FROM "${tableName}" WHERE LOWER(item_name) = LOWER(?)`,
       args: [name],
     });
 
     if (existing.rows.length > 0) {
       const row = existing.rows[0] as any;
+      const prevStock = Number(row.current_stock || 0);
       const firstAdded = Number(row.first_added || 0);
-      const secondAdded = Number(row.second_added || 0) + qty;
+      const secondAdded = prevStock === 0 ? Number(row.second_added || 0) + qty : Number(row.second_added || 0);
       const totalQty = firstAdded + secondAdded;
       await db.execute({
         sql: `UPDATE "${tableName}"
