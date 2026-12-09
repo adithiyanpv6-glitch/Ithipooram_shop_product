@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ensureTursoSchema } from '@/lib/tursoDb';
+import { ensureTursoSchema, ensureDailyMenuTable } from '@/lib/tursoDb';
 
 export const dynamic = 'force-dynamic';
 
@@ -144,15 +144,15 @@ export async function POST(req: Request) {
         ],
       });
 
-      // Deduct stock from menu_stock for each ordered item
+      // Deduct stock from today's daily menu_stock table for each ordered item
+      const { tableName } = await ensureDailyMenuTable();
       for (const item of bill.items) {
         await db.execute({
-          sql: `UPDATE menu_stock
+          sql: `UPDATE "${tableName}"
                 SET current_stock = MAX(0, current_stock - ?),
-                    in_stock = CASE WHEN MAX(0, current_stock - ?) > 0 THEN 1 ELSE 0 END,
-                    updated_at = ?
+                    remaining = MAX(0, remaining - ?)
                 WHERE id = ?`,
-          args: [item.quantity, item.quantity, new Date().toISOString(), item.id],
+          args: [item.quantity, item.quantity, item.id],
         });
       }
 

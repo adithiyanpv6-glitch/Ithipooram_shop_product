@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ensureTursoSchema } from '@/lib/tursoDb';
+import { ensureTursoSchema, ensureDailyMenuTable } from '@/lib/tursoDb';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,8 @@ export async function GET(req: Request) {
       args: [date],
     });
 
-    const menuRes = await db.execute('SELECT id, name, category, price_paise, current_stock FROM menu_stock ORDER BY name ASC');
+    const { tableName } = await ensureDailyMenuTable(date);
+    const menuRes = await db.execute(`SELECT id, item_name AS name, price, current_stock, total_quantity, remaining FROM "${tableName}" ORDER BY item_name ASC`);
 
     const salesRows = salesRes.rows as any[];
     const menuRows = menuRes.rows as any[];
