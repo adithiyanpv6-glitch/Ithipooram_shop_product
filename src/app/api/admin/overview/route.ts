@@ -11,13 +11,14 @@ export async function GET(req: Request) {
 
     const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const today = istNow.toISOString().slice(0, 10);
+    const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(range) ? range : today;
     const res =
-      range === 'Today'
-        ? await db.execute({
+      range.toLowerCase() === 'all'
+        ? await db.execute('SELECT total_paise, items_json, created_at FROM sales_ledger')
+        : await db.execute({
             sql: 'SELECT total_paise, items_json, created_at FROM sales_ledger WHERE sale_date = ?',
-            args: [today],
-          })
-        : await db.execute('SELECT total_paise, items_json, created_at FROM sales_ledger');
+            args: [targetDate],
+          });
 
     const rows = res.rows as any[];
     const totalOrders = rows.length;
