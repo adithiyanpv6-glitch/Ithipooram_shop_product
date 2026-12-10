@@ -586,8 +586,8 @@ export default function RootHomePage() {
     return { count: 0, totalPaise: 0 };
   }, [data]);
 
-  const todaySalesPaise = Math.max(data?.kpis?.grossSalesPaise || 0, settledFromStorage.totalPaise);
-  const todayOrdersCount = Math.max(data?.kpis?.paidOrdersCount || 0, settledFromStorage.count);
+  const todaySalesPaise = data?.kpis?.grossSalesPaise || 0;
+  const todayOrdersCount = data?.kpis?.paidOrdersCount || 0;
   const pendingQrOrders = runningOrders.filter((o) => o.fulfillmentStatus === 'PENDING_CONFIRMATION');
   const runningOrdersCount = runningOrders.length;
   const toCollectPaise = runningOrders.reduce((sum, o) => sum + (o.grandTotalPaise || o.subtotalPaise || 0), 0);
