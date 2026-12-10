@@ -789,7 +789,7 @@ export default function RootHomePage() {
         {/* Bottom Actions: Print Bill & + Add Order Button & Restaurant Profile */}
         <div className="p-4 border-t border-zinc-800/80 space-y-2">
           <button
-            onClick={handleOpenDirectBillModal}
+            onClick={() => router.push('/quick-print')}
             className="w-full flex items-center justify-center space-x-2 py-3 px-4 rounded-2xl bg-white hover:bg-zinc-100 text-black font-black text-xs shadow-md transition active:scale-98 cursor-pointer"
           >
             <Printer className="w-4 h-4 text-emerald-600" />
@@ -860,7 +860,7 @@ export default function RootHomePage() {
         <div className="flex items-center space-x-2">
           <button
             type="button"
-            onClick={handleOpenDirectBillModal}
+            onClick={() => router.push('/quick-print')}
             className="px-3 py-1.5 rounded-xl bg-white hover:bg-zinc-100 text-black font-black text-xs flex items-center space-x-1.5 shadow-xs cursor-pointer active:scale-95"
             title="Direct Quick Billing & Thermal Print"
           >
