@@ -263,7 +263,7 @@ export default function QuickPrintPage() {
           })}
 
           {cart.length > 0 && (
-            <div className="fixed bottom-4 left-4 right-4">
+            <div className="fixed bottom-20 left-4 right-4 z-50">
               <button
                 onClick={() => setStep('PREVIEW')}
                 className="w-full bg-zinc-900 hover:bg-black text-white font-black text-sm py-3.5 rounded-2xl shadow-2xl flex items-center justify-between px-5"
