@@ -80,8 +80,27 @@ export default function QuickPrintPage() {
     setPrinting(true);
     try {
       const now = new Date();
-      const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-      const seq = String(Math.floor(1 + Math.random() * 999)).padStart(3, '0');
+      const istNow = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      const yyyymmdd = istNow.toISOString().slice(0, 10).replace(/-/g, '');
+      const todayIso = istNow.toISOString().slice(0, 10);
+
+      // Count today's existing bills for this waiter so sequence continues (e.g., 006 -> 007)
+      let nextSeq = 1;
+      try {
+        const billRes = await fetch(`/api/waiter-billing?t=${Date.now()}`, { cache: 'no-store' });
+        if (billRes.ok) {
+          const billData = await billRes.json();
+          const todaysCount = (billData.bills || []).filter(
+            (b: any) =>
+              b.waiterId === selectedWaiter.waiterId &&
+              String(b.createdAt || '').slice(0, 10) === todayIso
+          ).length;
+          nextSeq = todaysCount + 1;
+        }
+      } catch {
+        // fallback to 1
+      }
+      const seq = String(nextSeq).padStart(3, '0');
       const orderNumber = `${selectedWaiter.waiterId}-${yyyymmdd}-${seq}`;
 
       await fetch('/api/waiter-billing', {
