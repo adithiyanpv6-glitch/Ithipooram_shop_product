@@ -111,6 +111,7 @@ export default function QuickPrintPage() {
           orderNumber,
           items: cart,
           totalPaise,
+          status: 'PRINTED',
           createdAt: now.toISOString(),
         }),
       }).catch(() => {});

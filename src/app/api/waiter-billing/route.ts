@@ -143,7 +143,7 @@ export async function POST(req: Request) {
         orderNumber: serverOrderNumber,
         items: Array.isArray(body.items) ? body.items : [],
         totalPaise: Number(body.totalPaise || 0),
-        status: 'SENT_TO_ADMIN',
+        status: body.status === 'PRINTED' ? 'PRINTED' : 'SENT_TO_ADMIN',
         createdAt: body.createdAt || new Date().toISOString(),
         sentAt: new Date().toISOString(),
       };
