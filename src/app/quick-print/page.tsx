@@ -32,11 +32,23 @@ export default function QuickPrintPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [printing, setPrinting] = useState(false);
+  const [waiterBillCounts, setWaiterBillCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
     fetch(`/api/waiter-billing?t=${Date.now()}`, { cache: 'no-store' })
       .then((r) => r.json())
-      .then((d) => setWaiters(d.waiters || []))
+      .then((d) => {
+        setWaiters(d.waiters || []);
+        const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+        const todayIso = istNow.toISOString().slice(0, 10);
+        const counts: Record<string, number> = {};
+        (d.bills || []).forEach((b: any) => {
+          if (String(b.createdAt || '').slice(0, 10) === todayIso) {
+            counts[b.waiterId] = (counts[b.waiterId] || 0) + 1;
+          }
+        });
+        setWaiterBillCounts(counts);
+      })
       .catch(() => {});
 
     fetch(`/api/menu?t=${Date.now()}`, { cache: 'no-store' })
@@ -75,35 +87,20 @@ export default function QuickPrintPage() {
 
   const totalPaise = cart.reduce((s, i) => s + i.pricePaise * i.quantity, 0);
 
-  const handleConfirmAndPrint = async () => {
+  const handleConfirmAndPrint = () => {
     if (!selectedWaiter || cart.length === 0) return;
     setPrinting(true);
     try {
       const now = new Date();
       const istNow = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
       const yyyymmdd = istNow.toISOString().slice(0, 10).replace(/-/g, '');
-      const todayIso = istNow.toISOString().slice(0, 10);
-
-      // Count today's existing bills for this waiter so sequence continues (e.g., 006 -> 007)
-      let nextSeq = 1;
-      try {
-        const billRes = await fetch(`/api/waiter-billing?t=${Date.now()}`, { cache: 'no-store' });
-        if (billRes.ok) {
-          const billData = await billRes.json();
-          const todaysCount = (billData.bills || []).filter(
-            (b: any) =>
-              b.waiterId === selectedWaiter.waiterId &&
-              String(b.createdAt || '').slice(0, 10) === todayIso
-          ).length;
-          nextSeq = todaysCount + 1;
-        }
-      } catch {
-        // fallback to 1
-      }
+      const nextSeq = (waiterBillCounts[selectedWaiter.waiterId] || 0) + 1;
+      setWaiterBillCounts((prev) => ({ ...prev, [selectedWaiter.waiterId]: nextSeq }));
       const seq = String(nextSeq).padStart(3, '0');
       const orderNumber = `${selectedWaiter.waiterId}-${yyyymmdd}-${seq}`;
 
-      await fetch('/api/waiter-billing', {
+      // Save to Turso in background so printing starts with 0ms delay
+      fetch('/api/waiter-billing', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -116,7 +113,7 @@ export default function QuickPrintPage() {
           totalPaise,
           createdAt: now.toISOString(),
         }),
-      });
+      }).catch(() => {});
 
       const dateStr = now.toLocaleDateString('en-IN');
       const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
