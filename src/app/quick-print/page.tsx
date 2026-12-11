@@ -88,7 +88,7 @@ export default function QuickPrintPage() {
   const totalPaise = cart.reduce((s, i) => s + i.pricePaise * i.quantity, 0);
 
   const handleConfirmAndPrint = () => {
-    if (!selectedWaiter || cart.length === 0) return;
+    if (printing || !selectedWaiter || cart.length === 0) return;
     setPrinting(true);
     try {
       const now = new Date();

@@ -116,11 +116,31 @@ export async function POST(req: Request) {
     }
 
     if (body.action === 'SEND_BILL') {
+      const waiterId = String(body.waiterId);
+      const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+      const yyyymmdd = istNow.toISOString().slice(0, 10).replace(/-/g, '');
+      const prefix = `${waiterId}-${yyyymmdd}-`;
+
+      // Always compute the next unique sequence number on the server to prevent duplicates
+      const existingOrdersRes = await db.execute({
+        sql: 'SELECT order_number FROM waiter_bills WHERE waiter_id = ? AND order_number LIKE ?',
+        args: [waiterId, `${prefix}%`],
+      });
+      let maxSeq = 0;
+      for (const row of existingOrdersRes.rows) {
+        const ord = String(row.order_number || '');
+        const suffix = parseInt(ord.slice(prefix.length), 10);
+        if (!Number.isNaN(suffix) && suffix > maxSeq) {
+          maxSeq = suffix;
+        }
+      }
+      const serverOrderNumber = `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
+
       const bill: WaiterBill = {
         id: body.id || `WB-${Date.now()}`,
-        waiterId: String(body.waiterId),
-        waiterName: String(body.waiterName || body.waiterId),
-        orderNumber: String(body.orderNumber || `ORD-${Math.floor(100 + Math.random() * 900)}`),
+        waiterId,
+        waiterName: String(body.waiterName || waiterId),
+        orderNumber: serverOrderNumber,
         items: Array.isArray(body.items) ? body.items : [],
         totalPaise: Number(body.totalPaise || 0),
         status: 'SENT_TO_ADMIN',
