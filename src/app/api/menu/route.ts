@@ -51,13 +51,29 @@ export async function POST(req: Request) {
       args: [name],
     });
 
+function computeStockUpdate(prevFirst: number, prevSecond: number, prevStock: number, qty: number) {
+  if (prevFirst === 0) {
+    return { firstAdded: qty, secondAdded: 0, totalQty: qty };
+  }
+  if (prevStock === 0) {
+    const secondAdded = prevSecond + qty;
+    return { firstAdded: prevFirst, secondAdded, totalQty: prevFirst + secondAdded };
+  }
+  if (prevSecond === 0) {
+    return { firstAdded: qty, secondAdded: 0, totalQty: qty };
+  }
+  const secondAdded = Math.max(0, prevSecond + (qty - prevStock));
+  return { firstAdded: prevFirst, secondAdded, totalQty: prevFirst + secondAdded };
+}
+
     if (existing.rows.length > 0) {
       const row = existing.rows[0] as any;
-      const prevStock = Number(row.current_stock || 0);
-      const prevFirst = Number(row.first_added || 0);
-      const firstAdded = prevFirst === 0 ? qty : prevFirst;
-      const secondAdded = prevFirst > 0 && prevStock === 0 ? Number(row.second_added || 0) + qty : Number(row.second_added || 0);
-      const totalQty = firstAdded + secondAdded;
+      const { firstAdded, secondAdded, totalQty } = computeStockUpdate(
+        Number(row.first_added || 0),
+        Number(row.second_added || 0),
+        Number(row.current_stock || 0),
+        qty,
+      );
       await db.execute({
         sql: `UPDATE "${tableName}"
               SET price = ?, current_stock = ?, first_added = ?, second_added = ?, total_quantity = ?, remaining = ?, added_date_and_time = ?
@@ -92,20 +108,23 @@ export async function PATCH(req: Request) {
     const nowIso = new Date().toISOString();
 
     const existing = await db.execute({
-      sql: `SELECT first_added, second_added FROM "${tableName}" WHERE id = ?`,
+      sql: `SELECT current_stock, first_added, second_added FROM "${tableName}" WHERE id = ?`,
       args: [id],
     });
 
     if (existing.rows.length > 0) {
       const row = existing.rows[0] as any;
-      const firstAdded = Number(row.first_added || 0);
-      const secondAdded = Number(row.second_added || 0) + qty;
-      const totalQty = firstAdded + secondAdded;
+      const { firstAdded, secondAdded, totalQty } = computeStockUpdate(
+        Number(row.first_added || 0),
+        Number(row.second_added || 0),
+        Number(row.current_stock || 0),
+        qty,
+      );
       await db.execute({
         sql: `UPDATE "${tableName}"
-              SET current_stock = ?, second_added = ?, total_quantity = ?, remaining = ?, added_date_and_time = ?
+              SET current_stock = ?, first_added = ?, second_added = ?, total_quantity = ?, remaining = ?, added_date_and_time = ?
               WHERE id = ?`,
-        args: [qty, secondAdded, totalQty, qty, nowIso, id],
+        args: [qty, firstAdded, secondAdded, totalQty, qty, nowIso, id],
       });
     }
 
