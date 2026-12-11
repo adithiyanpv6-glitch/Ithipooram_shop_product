@@ -27,10 +27,16 @@ export function getIstDateDDMMYYYY(dateInput?: string): string {
   return `${d}-${m}-${y}`;
 }
 
+const initializedDailyTables = new Set<string>();
+
 export async function ensureDailyMenuTable(dateInput?: string): Promise<{ db: Client; tableName: string; logDate: string }> {
   const db = getTursoClient();
   const logDate = getIstDateDDMMYYYY(dateInput);
   const tableName = `${logDate}_menu_stock`;
+
+  if (initializedDailyTables.has(tableName)) {
+    return { db, tableName, logDate };
+  }
 
   await db.execute(`
     CREATE TABLE IF NOT EXISTS "${tableName}" (
@@ -75,5 +81,6 @@ export async function ensureDailyMenuTable(dateInput?: string): Promise<{ db: Cl
     }
   }
 
+  initializedDailyTables.add(tableName);
   return { db, tableName, logDate };
 }

@@ -31,8 +31,10 @@ export interface WaiterBill {
 
 async function readStore() {
   const db = await ensureTursoSchema();
-  const waitersRes = await db.execute('SELECT id, name, waiter_id, created_at FROM waiters ORDER BY created_at ASC');
-  const billsRes = await db.execute('SELECT id, waiter_id, waiter_name, order_number, items_json, total_paise, status, created_at, sent_at FROM waiter_bills ORDER BY created_at DESC');
+  const [waitersRes, billsRes] = await Promise.all([
+    db.execute('SELECT id, name, waiter_id, created_at FROM waiters ORDER BY created_at ASC'),
+    db.execute("SELECT id, waiter_id, waiter_name, order_number, items_json, total_paise, status, created_at, sent_at FROM waiter_bills WHERE created_at >= date('now', '-2 days') ORDER BY created_at DESC"),
+  ]);
 
   const waiters: WaiterRecord[] = waitersRes.rows.map((r: any) => ({
     id: String(r.id),
