@@ -43,7 +43,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
       </head>
-      <body className={`${manrope.className} min-h-screen flex flex-col font-sans bg-[#FAF7F2] text-stone-900 antialiased selection:bg-zinc-800 selection:text-white`}>
+      <body className="min-h-screen flex flex-col font-sans bg-[#FAF7F2] text-stone-900 antialiased selection:bg-zinc-800 selection:text-white">
         {children}
         <ScreenLockGuard />
         <MobileBottomNav />
