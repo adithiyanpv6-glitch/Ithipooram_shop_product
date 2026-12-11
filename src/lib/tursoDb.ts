@@ -48,5 +48,32 @@ export async function ensureDailyMenuTable(dateInput?: string): Promise<{ db: Cl
     )
   `);
 
+  const nowIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  const yestIst = new Date(nowIst.getTime() - 24 * 60 * 60 * 1000);
+  const yestDate = `${String(yestIst.getUTCDate()).padStart(2, '0')}-${String(yestIst.getUTCMonth() + 1).padStart(2, '0')}-${yestIst.getUTCFullYear()}`;
+  const yestTable = `${yestDate}_menu_stock`;
+
+  // Auto-carryover item names & prices from yesterday with 0 stock if today's table is empty
+  if (!dateInput) {
+    try {
+      const countRes = await db.execute(`SELECT COUNT(*) AS cnt FROM "${tableName}"`);
+      const cnt = Number((countRes.rows[0] as any)?.cnt || 0);
+      if (cnt === 0) {
+        const yestRes = await db.execute(`SELECT id, item_name, price FROM "${yestTable}"`);
+        const nowIso = new Date().toISOString();
+        for (const r of yestRes.rows as any[]) {
+          await db.execute({
+            sql: `INSERT OR IGNORE INTO "${tableName}"
+                  (id, item_name, price, current_stock, added_date_and_time, first_added, second_added, total_quantity, remaining, log_date, created_at)
+                  VALUES (?, ?, ?, 0, ?, 0, 0, 0, 0, ?, ?)`,
+            args: [String(r.id), String(r.item_name), Number(r.price || 0), nowIso, logDate, nowIso],
+          });
+        }
+      }
+    } catch {
+      // yesterday's table may not exist yet
+    }
+  }
+
   return { db, tableName, logDate };
 }
