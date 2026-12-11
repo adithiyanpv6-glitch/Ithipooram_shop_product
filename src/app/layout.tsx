@@ -1,15 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import { Manrope } from 'next/font/google';
 import './globals.css';
 import MobileBottomNav from '../components/MobileBottomNav';
 import ScreenLockGuard from '../components/ScreenLockGuard';
-
-const manrope = Manrope({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-manrope',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: 'ഇത്തിപൂരം POS | Restaurant Terminal',
@@ -41,8 +33,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${manrope.variable} min-h-screen bg-[#FAF7F2]`}>
+    <html lang="en" className="min-h-screen bg-[#FAF7F2]">
       <head>
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+        />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
