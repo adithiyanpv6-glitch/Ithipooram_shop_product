@@ -54,14 +54,15 @@ export async function POST(req: Request) {
     if (existing.rows.length > 0) {
       const row = existing.rows[0] as any;
       const prevStock = Number(row.current_stock || 0);
-      const firstAdded = Number(row.first_added || 0);
-      const secondAdded = prevStock === 0 ? Number(row.second_added || 0) + qty : Number(row.second_added || 0);
+      const prevFirst = Number(row.first_added || 0);
+      const firstAdded = prevFirst === 0 ? qty : prevFirst;
+      const secondAdded = prevFirst > 0 && prevStock === 0 ? Number(row.second_added || 0) + qty : Number(row.second_added || 0);
       const totalQty = firstAdded + secondAdded;
       await db.execute({
         sql: `UPDATE "${tableName}"
-              SET price = ?, current_stock = ?, second_added = ?, total_quantity = ?, remaining = ?, added_date_and_time = ?
+              SET price = ?, current_stock = ?, first_added = ?, second_added = ?, total_quantity = ?, remaining = ?, added_date_and_time = ?
               WHERE id = ?`,
-        args: [priceRupees, qty, secondAdded, totalQty, qty, nowIso, String(row.id)],
+        args: [priceRupees, qty, firstAdded, secondAdded, totalQty, qty, nowIso, String(row.id)],
       });
     } else {
       await db.execute({
