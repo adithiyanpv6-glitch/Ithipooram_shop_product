@@ -349,7 +349,18 @@ export default function MenuItemsPage() {
         }),
       });
       if (res.ok) {
-        await loadMenu();
+        const data = await res.json();
+        if (data.categories && Array.isArray(data.categories)) {
+          setCategories(data.categories);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('ithipooram_menu_categories', JSON.stringify(data.categories));
+            const flat: any[] = [];
+            data.categories.forEach((c: any) => (c.items || []).forEach((it: any) => flat.push({ ...it, category: c.name })));
+            localStorage.setItem('ithipooram_custom_menu_dishes', JSON.stringify(flat));
+          }
+        } else {
+          await loadMenu();
+        }
       }
     } catch (e) {
       console.error('Failed to update dish:', e);
