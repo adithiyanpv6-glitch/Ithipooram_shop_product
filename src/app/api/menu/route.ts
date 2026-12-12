@@ -34,6 +34,21 @@ export async function GET() {
   }
 }
 
+function computeStockUpdate(prevFirst: number, prevSecond: number, prevStock: number, qty: number) {
+  if (prevFirst === 0) {
+    return { firstAdded: qty, secondAdded: 0, totalQty: qty };
+  }
+  if (prevStock === 0) {
+    const secondAdded = prevSecond + qty;
+    return { firstAdded: prevFirst, secondAdded, totalQty: prevFirst + secondAdded };
+  }
+  if (prevSecond === 0) {
+    return { firstAdded: qty, secondAdded: 0, totalQty: qty };
+  }
+  const secondAdded = Math.max(0, prevSecond + (qty - prevStock));
+  return { firstAdded: prevFirst, secondAdded, totalQty: prevFirst + secondAdded };
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -52,21 +67,6 @@ export async function POST(req: Request) {
       sql: `SELECT id, current_stock, first_added, second_added, total_quantity FROM "${tableName}" WHERE LOWER(item_name) = LOWER(?)`,
       args: [name],
     });
-
-function computeStockUpdate(prevFirst: number, prevSecond: number, prevStock: number, qty: number) {
-  if (prevFirst === 0) {
-    return { firstAdded: qty, secondAdded: 0, totalQty: qty };
-  }
-  if (prevStock === 0) {
-    const secondAdded = prevSecond + qty;
-    return { firstAdded: prevFirst, secondAdded, totalQty: prevFirst + secondAdded };
-  }
-  if (prevSecond === 0) {
-    return { firstAdded: qty, secondAdded: 0, totalQty: qty };
-  }
-  const secondAdded = Math.max(0, prevSecond + (qty - prevStock));
-  return { firstAdded: prevFirst, secondAdded, totalQty: prevFirst + secondAdded };
-}
 
     if (existing.rows.length > 0) {
       const row = existing.rows[0] as any;
