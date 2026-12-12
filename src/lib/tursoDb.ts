@@ -59,23 +59,21 @@ export async function ensureDailyMenuTable(dateInput?: string): Promise<{ db: Cl
   const yestDate = `${String(yestIst.getUTCDate()).padStart(2, '0')}-${String(yestIst.getUTCMonth() + 1).padStart(2, '0')}-${yestIst.getUTCFullYear()}`;
   const yestTable = `${yestDate}_menu_stock`;
 
-  // Auto-carryover item names & prices from yesterday with 0 stock if today's table is empty
+  // Auto-carryover any missing item names & prices from yesterday with 0 stock
   if (!dateInput) {
     try {
-      const countRes = await db.execute(`SELECT COUNT(*) AS cnt FROM "${tableName}"`);
-      const cnt = Number((countRes.rows[0] as any)?.cnt || 0);
-      if (cnt === 0) {
-        const yestRes = await db.execute(`SELECT id, item_name, price FROM "${yestTable}"`);
-        const nowIso = new Date().toISOString();
-        for (const r of yestRes.rows as any[]) {
-          await db.execute({
-            sql: `INSERT OR IGNORE INTO "${tableName}"
-                  (id, item_name, price, current_stock, added_date_and_time, first_added, second_added, total_quantity, remaining, log_date, created_at)
-                  VALUES (?, ?, ?, 0, ?, 0, 0, 0, 0, ?, ?)`,
-            args: [String(r.id), String(r.item_name), Number(r.price || 0), nowIso, logDate, nowIso],
-          });
-        }
-      }
+      const nowIso = new Date().toISOString();
+      await db.execute({
+        sql: `INSERT OR IGNORE INTO "${tableName}"
+              (id, item_name, price, current_stock, added_date_and_time, first_added, second_added, total_quantity, remaining, log_date, created_at)
+              SELECT y.id, y.item_name, y.price, 0, ?, 0, 0, 0, 0, ?, ?
+              FROM "${yestTable}" y
+              WHERE NOT EXISTS (
+                SELECT 1 FROM "${tableName}" t
+                WHERE t.id = y.id OR LOWER(t.item_name) = LOWER(y.item_name)
+              )`,
+        args: [nowIso, logDate, nowIso],
+      });
     } catch {
       // yesterday's table may not exist yet
     }
