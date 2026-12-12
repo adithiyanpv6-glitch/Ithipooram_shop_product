@@ -26,7 +26,9 @@ async function getDailyMenuCategories() {
 export async function GET() {
   try {
     const categories = await getDailyMenuCategories();
-    return NextResponse.json(categories);
+    return NextResponse.json(categories, {
+      headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' },
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Database error' }, { status: 500 });
   }
@@ -104,7 +106,7 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: 'Item ID is required' }, { status: 400 });
     }
     const { db, tableName } = await ensureDailyMenuTable();
-    const qty = Number(body.currentStock ?? body.stockCount ?? 0);
+    const qty = Number(body.currentStock ?? body.stockCount ?? body.stock ?? body.quantity ?? 0);
     const nowIso = new Date().toISOString();
 
     const existing = await db.execute({
