@@ -109,13 +109,19 @@ export async function PATCH(req: Request) {
     const qty = Number(body.currentStock ?? body.stockCount ?? body.stock ?? body.quantity ?? 0);
     const nowIso = new Date().toISOString();
 
+    const hasPriceUpdate = body.pricePaise !== undefined || body.price !== undefined;
+    const priceRupees = body.pricePaise !== undefined
+      ? Math.round(Number(body.pricePaise) / 100)
+      : Math.round(Number(body.price || 0));
+
     const existing = await db.execute({
-      sql: `SELECT current_stock, first_added, second_added FROM "${tableName}" WHERE id = ?`,
+      sql: `SELECT price, current_stock, first_added, second_added FROM "${tableName}" WHERE id = ?`,
       args: [id],
     });
 
     if (existing.rows.length > 0) {
       const row = existing.rows[0] as any;
+      const nextPrice = hasPriceUpdate ? priceRupees : Number(row.price || 0);
       const { firstAdded, secondAdded, totalQty } = computeStockUpdate(
         Number(row.first_added || 0),
         Number(row.second_added || 0),
@@ -124,9 +130,9 @@ export async function PATCH(req: Request) {
       );
       await db.execute({
         sql: `UPDATE "${tableName}"
-              SET current_stock = ?, first_added = ?, second_added = ?, total_quantity = ?, remaining = ?, added_date_and_time = ?
+              SET price = ?, current_stock = ?, first_added = ?, second_added = ?, total_quantity = ?, remaining = ?, added_date_and_time = ?
               WHERE id = ?`,
-        args: [qty, firstAdded, secondAdded, totalQty, qty, nowIso, id],
+        args: [nextPrice, qty, firstAdded, secondAdded, totalQty, qty, nowIso, id],
       });
     }
 
