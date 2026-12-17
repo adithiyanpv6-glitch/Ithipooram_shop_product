@@ -60,7 +60,7 @@ export async function GET(req: Request) {
         id,
         name: String(m.name),
         category: String(m.category || ''),
-        totalStock: remaining + soldInfo.qtySold,
+        totalStock: Number(m.total_quantity ?? (remaining + soldInfo.qtySold)),
         qtySold: soldInfo.qtySold,
         remainingStock: remaining,
         revenuePaise: soldInfo.revenuePaise,
