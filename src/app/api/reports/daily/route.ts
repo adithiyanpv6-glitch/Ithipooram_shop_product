@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     });
 
     const { tableName } = await ensureDailyMenuTable(date);
-    const menuRes = await db.execute(`SELECT id, item_name AS name, price, current_stock, total_quantity, remaining FROM "${tableName}" ORDER BY item_name ASC`);
+    const menuRes = await db.execute(`SELECT id, item_name AS name, price, current_stock, first_added, second_added, total_quantity, remaining FROM "${tableName}" ORDER BY item_name ASC`);
 
     const salesRows = salesRes.rows as any[];
     const menuRows = menuRes.rows as any[];
@@ -60,6 +60,8 @@ export async function GET(req: Request) {
         id,
         name: String(m.name),
         category: String(m.category || ''),
+        firstAdded: Number(m.first_added ?? 0),
+        secondAdded: Number(m.second_added ?? 0),
         totalStock: Number(m.total_quantity ?? (remaining + soldInfo.qtySold)),
         qtySold: soldInfo.qtySold,
         remainingStock: remaining,

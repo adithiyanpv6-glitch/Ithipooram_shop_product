@@ -89,37 +89,117 @@ export default function ReportsPage() {
     doc.save(`IthiPooram_Sales_Report_${report.date}.pdf`);
   };
 
-  const downloadStockPdf = () => {
+  const downloadStockPdf = async () => {
     if (!report) return;
-    const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.text('ITHI POORAM - Daily Stock Tracking', 14, 18);
-    doc.setFontSize(11);
-    doc.text(`Date: ${report.date}`, 14, 26);
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const pageW = doc.internal.pageSize.getWidth();
 
-    doc.setFontSize(10);
-    let y = 38;
-    doc.text('Item', 14, y);
-    doc.text('Total', 90, y);
-    doc.text('Sold', 115, y);
-    doc.text('Left', 140, y);
-    doc.text('Revenue (Rs.)', 165, y);
-    y += 4;
-    doc.line(14, y, 195, y);
-    y += 6;
-
-    report.stockTracking.forEach((s) => {
-      if (y > 280) {
-        doc.addPage();
-        y = 20;
+    // Top-center brand calligraphy image
+    try {
+      const imgRes = await fetch('/stock-report-calligraphy.png');
+      if (imgRes.ok) {
+        const blob = await imgRes.blob();
+        const dataUrl: string = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(String(reader.result));
+          reader.readAsDataURL(blob);
+        });
+        const imgW = 54;
+        const imgH = 16;
+        doc.addImage(dataUrl, 'PNG', (pageW - imgW) / 2, 10, imgW, imgH);
       }
-      doc.text(s.name.slice(0, 30), 14, y);
-      doc.text(String(s.totalStock), 90, y);
-      doc.text(String(s.qtySold), 115, y);
-      doc.text(String(s.remainingStock), 140, y);
-      doc.text((s.revenuePaise / 100).toFixed(2), 165, y);
+    } catch {
+      doc.setFontSize(18);
+      doc.text('IthiPooram', pageW / 2, 20, { align: 'center' });
+    }
+
+    // Gold divider line
+    doc.setDrawColor(197, 155, 39);
+    doc.setLineWidth(0.6);
+    doc.line(14, 29, pageW - 14, 29);
+
+    // Title & Date
+    doc.setTextColor(24, 24, 27);
+    doc.setFontSize(13);
+    doc.setFont('helvetica', 'bold');
+    doc.text('STOCK TRACKING REPORT', pageW / 2, 36, { align: 'center' });
+
+    doc.setFontSize(9.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 100, 110);
+    doc.text(`Date: ${report.date}`, pageW / 2, 42, { align: 'center' });
+
+    const drawHeader = (startY: number) => {
+      doc.setFillColor(245, 239, 230);
+      doc.rect(14, startY, pageW - 28, 8, 'F');
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(40, 40, 45);
+      doc.text('Item Name', 17, startY + 5.5);
+      doc.text('First Added', 92, startY + 5.5, { align: 'right' });
+      doc.text('Second Added', 118, startY + 5.5, { align: 'right' });
+      doc.text('Total Stock', 143, startY + 5.5, { align: 'right' });
+      doc.text('Sold', 165, startY + 5.5, { align: 'right' });
+      doc.text('Remaining', 193, startY + 5.5, { align: 'right' });
+      return startY + 8;
+    };
+
+    let y = drawHeader(48);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+
+    let sumStock = 0;
+    let sumSold = 0;
+    let sumRem = 0;
+
+    report.stockTracking.forEach((s: any, idx: number) => {
+      if (y > 268) {
+        doc.addPage();
+        y = drawHeader(16);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+      }
+      if (idx % 2 === 1) {
+        doc.setFillColor(250, 247, 242);
+        doc.rect(14, y, pageW - 28, 7, 'F');
+      }
+      const firstAdded = Number(s.firstAdded ?? s.totalStock ?? 0);
+      const secondAdded = Number(s.secondAdded ?? 0);
+      const totalStock = Number(s.totalStock ?? 0);
+      const qtySold = Number(s.qtySold ?? 0);
+      const remaining = Number(s.remainingStock ?? 0);
+
+      sumStock += totalStock;
+      sumSold += qtySold;
+      sumRem += remaining;
+
+      doc.setTextColor(24, 24, 27);
+      doc.text(String(s.name || '').slice(0, 32), 17, y + 4.8);
+      doc.text(String(firstAdded), 92, y + 4.8, { align: 'right' });
+      doc.text(String(secondAdded), 118, y + 4.8, { align: 'right' });
+      doc.text(String(totalStock), 143, y + 4.8, { align: 'right' });
+      doc.text(String(qtySold), 165, y + 4.8, { align: 'right' });
+      doc.text(String(remaining), 193, y + 4.8, { align: 'right' });
       y += 7;
     });
+
+    // Summary footer bar
+    if (y > 272) {
+      doc.addPage();
+      y = 20;
+    }
+    y += 4;
+    doc.setFillColor(24, 24, 27);
+    doc.rect(14, y, pageW - 28, 9, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.text(
+      `Total Items: ${report.stockTracking.length}   |   Total Stock: ${sumStock}   |   Total Sold: ${sumSold}   |   Total Remaining: ${sumRem}`,
+      pageW / 2,
+      y + 6,
+      { align: 'center' },
+    );
 
     doc.save(`IthiPooram_Stock_Tracking_${report.date}.pdf`);
   };
