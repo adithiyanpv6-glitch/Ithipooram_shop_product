@@ -149,53 +149,53 @@ export async function POST(req: Request) {
         createdAt: body.createdAt || new Date().toISOString(),
         sentAt: new Date().toISOString(),
       };
-      await db.execute({
-        sql: `INSERT OR REPLACE INTO waiter_bills
-              (id, waiter_id, waiter_name, order_number, items_json, total_paise, status, created_at, sent_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [
-          bill.id,
-          bill.waiterId,
-          bill.waiterName,
-          bill.orderNumber,
-          JSON.stringify(bill.items),
-          bill.totalPaise,
-          bill.status,
-          bill.createdAt,
-          bill.sentAt || new Date().toISOString(),
-        ],
-      });
-
-      // Deduct stock from today's daily menu_stock table for each ordered item
       const { tableName } = await ensureDailyMenuTable();
-      for (const item of bill.items) {
-        await db.execute({
-          sql: `UPDATE "${tableName}"
-                SET current_stock = MAX(0, current_stock - ?),
-                    remaining = MAX(0, remaining - ?)
-                WHERE id = ?`,
-          args: [item.quantity, item.quantity, item.id],
-        });
-      }
+      const today = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-      // Record in sales_ledger for daily sales & money tracking
-      const today = new Date().toISOString().slice(0, 10);
-      await db.execute({
-        sql: `INSERT OR REPLACE INTO sales_ledger
-              (id, order_number, waiter_id, waiter_name, items_json, total_paise, payment_mode, sale_date, created_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [
-          bill.id,
-          bill.orderNumber,
-          bill.waiterId,
-          bill.waiterName,
-          JSON.stringify(bill.items),
-          bill.totalPaise,
-          'CASH',
-          today,
-          bill.createdAt,
+      await db.batch(
+        [
+          {
+            sql: `INSERT OR REPLACE INTO waiter_bills
+                  (id, waiter_id, waiter_name, order_number, items_json, total_paise, status, created_at, sent_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            args: [
+              bill.id,
+              bill.waiterId,
+              bill.waiterName,
+              bill.orderNumber,
+              JSON.stringify(bill.items),
+              bill.totalPaise,
+              bill.status,
+              bill.createdAt,
+              bill.sentAt || new Date().toISOString(),
+            ],
+          },
+          ...bill.items.map((item) => ({
+            sql: `UPDATE "${tableName}"
+                  SET current_stock = MAX(0, current_stock - ?),
+                      remaining = MAX(0, remaining - ?)
+                  WHERE id = ?`,
+            args: [item.quantity, item.quantity, item.id],
+          })),
+          {
+            sql: `INSERT OR REPLACE INTO sales_ledger
+                  (id, order_number, waiter_id, waiter_name, items_json, total_paise, payment_mode, sale_date, created_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            args: [
+              bill.id,
+              bill.orderNumber,
+              bill.waiterId,
+              bill.waiterName,
+              JSON.stringify(bill.items),
+              bill.totalPaise,
+              'CASH',
+              today,
+              bill.createdAt,
+            ],
+          },
         ],
-      });
+        'write',
+      );
 
       const store = await readStore();
       return NextResponse.json({ bill, store });
