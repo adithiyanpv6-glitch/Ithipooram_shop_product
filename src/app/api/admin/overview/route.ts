@@ -75,12 +75,19 @@ export async function GET(req: Request) {
 
     const timeline = Object.entries(bucketMap)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([label, v]) => ({
-        label,
-        totalSales: Math.round(v.sales),
-        totalOrders: v.orders,
-        avgOrderValue: v.orders > 0 ? Math.round(v.sales / v.orders) : 0,
-      }));
+      .map(([label, v]) => {
+        const salesPaise = Math.round(v.sales * 100);
+        const aovPaise = v.orders > 0 ? Math.round(salesPaise / v.orders) : 0;
+        return {
+          label,
+          salesPaise,
+          ordersCount: v.orders,
+          aovPaise,
+          totalSales: Math.round(v.sales),
+          totalOrders: v.orders,
+          avgOrderValue: Math.round(aovPaise / 100),
+        };
+      });
 
     const topSellingItems = Object.values(itemMap)
       .sort((a, b) => b.qty - a.qty)
@@ -89,6 +96,7 @@ export async function GET(req: Request) {
         name: it.name,
         qty: it.qty,
         quantity: it.qty,
+        totalPaise: it.revenuePaise,
         revenuePaise: it.revenuePaise,
       }));
 
