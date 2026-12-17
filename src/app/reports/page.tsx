@@ -54,37 +54,137 @@ export default function ReportsPage() {
     fetchReport(selectedDate);
   }, [selectedDate, fetchReport]);
 
-  const downloadSalesPdf = () => {
+  const downloadSalesPdf = async () => {
     if (!report) return;
-    const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.text('ITHI POORAM - Daily Sales Report', 14, 18);
-    doc.setFontSize(11);
-    doc.text(`Date: ${report.date}`, 14, 26);
-    doc.text(`Total Orders: ${report.totalOrders}`, 14, 34);
-    doc.text(`Total Amount Collected: Rs. ${(report.totalCollectedPaise / 100).toFixed(2)}`, 14, 42);
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const pageW = doc.internal.pageSize.getWidth();
 
-    doc.setFontSize(12);
-    doc.text('Waiter Performance:', 14, 54);
-    doc.setFontSize(10);
-    let y = 62;
-    doc.text('Waiter Name (ID)', 14, y);
-    doc.text('Orders', 110, y);
-    doc.text('Collected (Rs.)', 150, y);
-    y += 4;
-    doc.line(14, y, 195, y);
-    y += 6;
+    try {
+      const imgRes = await fetch('/stock-report-calligraphy.png');
+      if (imgRes.ok) {
+        const blob = await imgRes.blob();
+        const dataUrl: string = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(String(reader.result));
+          reader.readAsDataURL(blob);
+        });
+        const imgW = 54;
+        const imgH = 16;
+        doc.addImage(dataUrl, 'PNG', (pageW - imgW) / 2, 10, imgW, imgH);
+      }
+    } catch {
+      doc.setFontSize(18);
+      doc.text('IthiPooram', pageW / 2, 20, { align: 'center' });
+    }
 
+    doc.setDrawColor(197, 155, 39);
+    doc.setLineWidth(0.6);
+    doc.line(14, 29, pageW - 14, 29);
+
+    doc.setTextColor(24, 24, 27);
+    doc.setFontSize(13);
+    doc.setFont('helvetica', 'bold');
+    doc.text('DAILY SALES REPORT', pageW / 2, 36, { align: 'center' });
+
+    doc.setFontSize(9.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 100, 110);
+    doc.text(`Date: ${report.date}`, pageW / 2, 42, { align: 'center' });
+
+    // Summary bar
+    doc.setFillColor(24, 24, 27);
+    doc.rect(14, 47, pageW - 28, 9, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.text(
+      `Total Orders: ${report.totalOrders}   |   Total Collected: Rs. ${(report.totalCollectedPaise / 100).toFixed(2)}`,
+      pageW / 2,
+      53,
+      { align: 'center' },
+    );
+
+    // Waiter Performance Table
+    let y = 63;
+    doc.setTextColor(24, 24, 27);
+    doc.setFontSize(10.5);
+    doc.text('Waiter Performance', 14, y);
+    y += 3;
+
+    doc.setFillColor(245, 239, 230);
+    doc.rect(14, y, pageW - 28, 8, 'F');
+    doc.setFontSize(8.5);
+    doc.setTextColor(40, 40, 45);
+    doc.text('Waiter Name (ID)', 17, y + 5.5);
+    doc.text('Orders', 135, y + 5.5, { align: 'right' });
+    doc.text('Collected (Rs.)', 193, y + 5.5, { align: 'right' });
+    y += 8;
+
+    doc.setFont('helvetica', 'normal');
     if (report.waiterPerformance.length === 0) {
-      doc.text('No waiter sales recorded for this date.', 14, y);
+      doc.setTextColor(100, 100, 110);
+      doc.text('No waiter sales recorded for this date.', 17, y + 5);
+      y += 8;
     } else {
-      report.waiterPerformance.forEach((w) => {
-        doc.text(`${w.waiterName} (${w.waiterId})`, 14, y);
-        doc.text(String(w.orders), 110, y);
-        doc.text((w.totalPaise / 100).toFixed(2), 150, y);
+      report.waiterPerformance.forEach((w, idx) => {
+        if (idx % 2 === 1) {
+          doc.setFillColor(250, 247, 242);
+          doc.rect(14, y, pageW - 28, 7, 'F');
+        }
+        doc.setTextColor(24, 24, 27);
+        doc.text(`${w.waiterName} (${w.waiterId})`, 17, y + 4.8);
+        doc.text(String(w.orders), 135, y + 4.8, { align: 'right' });
+        doc.text((w.totalPaise / 100).toFixed(2), 193, y + 4.8, { align: 'right' });
         y += 7;
       });
     }
+
+    // Item-wise Sales Table
+    y += 6;
+    if (y > 250) {
+      doc.addPage();
+      y = 20;
+    }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(24, 24, 27);
+    doc.text('Item-Wise Sales Breakdown', 14, y);
+    y += 3;
+
+    const drawItemHeader = (startY: number) => {
+      doc.setFillColor(245, 239, 230);
+      doc.rect(14, startY, pageW - 28, 8, 'F');
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(40, 40, 45);
+      doc.text('Item Name', 17, startY + 5.5);
+      doc.text('Qty Sold', 135, startY + 5.5, { align: 'right' });
+      doc.text('Revenue (Rs.)', 193, startY + 5.5, { align: 'right' });
+      return startY + 8;
+    };
+
+    y = drawItemHeader(y);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+
+    const soldItems = report.stockTracking.filter((s) => s.qtySold > 0);
+    soldItems.forEach((s, idx) => {
+      if (y > 274) {
+        doc.addPage();
+        y = drawItemHeader(16);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+      }
+      if (idx % 2 === 1) {
+        doc.setFillColor(250, 247, 242);
+        doc.rect(14, y, pageW - 28, 7, 'F');
+      }
+      doc.setTextColor(24, 24, 27);
+      doc.text(String(s.name || '').slice(0, 38), 17, y + 4.8);
+      doc.text(String(s.qtySold), 135, y + 4.8, { align: 'right' });
+      doc.text((s.revenuePaise / 100).toFixed(2), 193, y + 4.8, { align: 'right' });
+      y += 7;
+    });
 
     doc.save(`IthiPooram_Sales_Report_${report.date}.pdf`);
   };
